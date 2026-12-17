@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lenawee County Cemeteries Master Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&family=Spectral:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f2a26"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cemeteries">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1b1d21;--mute:#5c626b;--line:#e1e3e6;--card:#f5f6f4;--band:#1f2a26;--p:#c8102e;--e:#d98200;--l:#2f8a9a;--u:#8a9099;--bnd:#ffd84d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;margin:0;line-height:1.1}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+a{color:inherit}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{background:var(--band);color:#f2f1ec;padding:10px 0}
+.kicker{display:none}
+h1{font-size:22px;white-space:nowrap}
+header .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px}
+.lede{display:none}
+.figs{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px}
+.figs div{display:flex;gap:5px;align-items:baseline}
+.figs b{font:700 14px/1.3 "Public Sans",sans-serif;color:#fff}
+.figs b.red{color:#ff6b7c}
+.figs span{color:#b9c3bd}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:21px;background:#fff;cursor:pointer;font-size:14px}
+.chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--c)}
+.chip[aria-pressed=false]{opacity:.4}
+.chip small{color:var(--mute)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key em{display:inline-block;width:22px;height:0;border-top:3px solid var(--bnd)}
+.key em.d{border-top:2px dashed #888}
+#map{height:max(420px,72vh);background:#1d2023}
+.leaflet-container{font:14px/1.4 "Public Sans",sans-serif}
+.pop h3{font-size:19px;margin-bottom:4px}
+.pop .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:10px;padding:1px 9px;margin-bottom:6px}
+.pop p{margin:5px 0}
+.pop table{border-collapse:collapse;font-size:12.5px;margin:6px 0;width:100%}
+.pop td{border-top:1px solid var(--line);padding:3px 4px 3px 0;vertical-align:top}
+.pop .src{font-size:12px;color:var(--mute)}
+.pop .links a{font-weight:700;margin-right:10px}
+.cl{background:none;border:0}
+.cl span{position:absolute;left:10px;top:-9px;white-space:nowrap;background:rgba(20,22,25,.8);color:#fff;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:3px;cursor:pointer;transition:opacity .2s}
+#map:not(.z14) .cl{display:none}
+#map.z16 .cl span{left:0;transform:translateX(-50%);opacity:.55;font-size:12.5px}
+#map.z16 .cl span:hover{opacity:.9}
+.find{position:absolute;z-index:500;left:56px;top:10px;right:60px;max-width:320px}
+.find input{width:100%;font:inherit;font-size:16px;min-height:40px;padding:0 12px;border:0;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.find ul{list-style:none;margin:4px 0 0;padding:0;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.3);max-height:240px;overflow:auto}
+.find li button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;cursor:pointer}
+.find li button:hover,.find li button:focus{background:var(--card)}
+
+.sec{padding-block:38px 6px}
+h2{font-size:clamp(26px,4vw,34px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 16px;max-width:72ch}
+.axis,.row{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:12px;align-items:center}
+.axis{font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:4px}
+.ticks{position:relative;height:16px}.ticks span{position:absolute;transform:translateX(-50%)}
+.row{padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer}
+.row:hover{background:var(--card)}
+.row .nm{font-weight:600;line-height:1.25}.row .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{position:relative;height:24px}
+.track b{position:absolute;top:5px;bottom:5px;right:0;border-radius:3px;background:var(--c)}
+.track em{position:absolute;top:0;font:800 14px/24px "Public Sans";font-style:normal;padding-right:6px;transform:translateX(-100%)}
+@media(max-width:600px){.axis,.row{grid-template-columns:minmax(0,9.5em) minmax(0,1fr)}}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tools input,.tools select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tools input{flex:1 1 220px}
+.count{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table.dir{width:100%;border-collapse:collapse;font-size:14.5px}
+.dir th{font-size:12.5px;text-align:left;color:var(--mute);font-weight:700;border-bottom:2px solid var(--line);padding:6px 8px;white-space:nowrap}
+.dir td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.dir td.n{font-weight:600}
+.dir .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+.dir button.lk{background:none;border:0;padding:0;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#c9ccd0;text-underline-offset:3px}
+.dir .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dir .tax{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:9px;padding:1px 8px;white-space:nowrap}
+.b-county{background:#fff3c2;color:#6b5200}.b-osm{background:#e8ebef;color:#46505c}.b-none{background:#f2e8e8;color:#7a3a3a}
+
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.dl button{text-align:left;border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 16px;cursor:pointer;min-height:44px}
+.dl button:hover{border-color:var(--ink)}
+.dl b{display:block;font-size:16px}.dl span{font-size:13.5px;color:var(--mute)}
+footer{padding-block:34px 46px;font-size:14px;color:var(--mute)}
+footer h2{font-size:24px;color:var(--ink)}
+footer li{margin:5px 0}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.tools-bar{display:flex;flex-direction:column;gap:6px}
+.tools-bar button{font:600 13px "Public Sans",sans-serif;min-height:38px;padding:0 12px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;text-align:left}
+.tools-bar button.on{background:#1a73e8;color:#fff}
+#map.adding,#map.adding .leaflet-grab{cursor:crosshair}
+#map.adding .leaflet-interactive,#map.adding .cl span,#map.adding .gv{pointer-events:none}
+.gv i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;background:#fff;border:2px solid #111;border-radius:2px;box-shadow:0 0 0 1px #fff}
+.gv span{position:absolute;left:9px;top:-8px;white-space:nowrap;font-size:11px;font-weight:600;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;display:none}
+#map.z18 .gv span{display:block}
+.plat-img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;max-width:none!important;image-rendering:auto}
+.ph{display:flex;align-items:center;justify-content:center;border-radius:50%;font:700 10px "Public Sans";color:#fff;cursor:grab}
+.ph.pc{background:#1a73e8;border:2px solid #fff}.ph.pm{background:#111;border:2px solid #fff;font-size:14px}
+.sheet{position:fixed;z-index:2000;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);padding:16px 18px 22px}
+@media(min-width:760px){.sheet{left:auto;right:18px;bottom:18px;width:400px;border-radius:14px}}
+.sheet h3{font-size:22px;margin-bottom:8px}
+.sheet label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:8px 0 3px}
+.sheet input,.sheet textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.sheet .r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sheet .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sheet .pos{font-size:12.5px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.sheet .act{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{font:600 15px "Public Sans";min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.btn.pri{background:var(--band);border-color:var(--band);color:#fff}.btn.sm{min-height:34px;font-size:13px;padding:0 10px}
+.btn.del{color:#b00020;margin-left:auto}
+#g_thumb img{max-width:100%;max-height:160px;border-radius:8px;margin-top:6px}
+#plist{list-style:none;padding:0;margin:10px 0 0}
+#plist li{border-top:1px solid var(--line);padding:10px 0}
+#plist .pt small{display:block;color:var(--mute)}#plist .op{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}#plist .op input{flex:1;padding:0;border:0}
+#plist .pb{display:flex;flex-wrap:wrap;gap:6px}#plist .pb button{font:600 12.5px "Public Sans";min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer}
+.empty{color:var(--mute);font-size:14px}
+#toast{position:fixed;z-index:3000;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.gexp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.dir img.th{width:44px;height:44px;object-fit:cover;border-radius:5px}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.sheet label.btn,.gexp label.btn{display:inline-flex;align-items:center;margin:4px 0;font:600 15px "Public Sans",system-ui,sans-serif;color:var(--ink)}.gexp label.btn{font-size:13px;margin:0}
+#plist .pb button,.tools-bar button,.btn{font-family:"Public Sans",system-ui,sans-serif}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<p class="kicker">Lenawee County, Michigan · master file · county parcel data as of December 2026</p>
+<h1>Lenawee County Cemeteries</h1><span id="net" hidden style="font-size:12px;font-weight:700;background:#c8102e;color:#fff;border-radius:9px;padding:2px 9px">Offline</span>
+<p class="lede">Every known cemetery and family burial ground in the county, with county tax-parcel boundaries in Michigan State Plane South feet, grouped by size.</p>
+</div>
+</header>
+
+<section>
+<div class="wrap bar"><div id="chips" role="group" aria-label="Filter by size" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+<div class="key"><span><em></em>County parcel boundary</span><span><em class="d"></em>Approximate outline</span></div></div>
+<div style="position:relative"><div id="map" role="region" aria-label="Map of cemeteries"></div>
+<div class="find"><input id="fq" type="search" placeholder="Find a cemetery" aria-label="Find a cemetery" autocomplete="off"><ul id="fl" hidden></ul></div></div>
+</section>
+
+
+<section class="wrap sec">
+<h2>Field records</h2>
+<p class="sub">Graves you add on the map. Use <b>+ Grave</b> to tap a spot, or set the position from your phone's GPS in the form. Records are saved in this browser on this device; use Backup to keep a copy or move them to another device.</p>
+<div class="gexp"><button class="btn sm" data-x="csv">Export CSV</button><button class="btn sm" data-x="dxf">Export DXF (State Plane ft)</button><button class="btn sm" data-x="geojson">Export GeoJSON</button><button class="btn sm" data-x="backup">Backup graves + plats</button><label class="btn sm filebtn">Restore backup<input type="file" id="grestore" accept=".json,application/json"></label></div>
+<div class="tools"><input id="gq" type="search" placeholder="Search graves by name, cemetery, section, row, lot" aria-label="Search graves"><span class="count" id="gcnt"></span></div>
+<div class="scroll"><table class="dir"><thead><tr><th>Name</th><th>Dates</th><th>Cemetery</th><th>Location</th><th class="num">E / N (ft)</th><th>Photo</th></tr></thead><tbody id="gtb"></tbody></table></div>
+</section>
+
+<section class="wrap sec">
+<h2>Directory</h2>
+<p class="sub">Every site, its boundary source, size and county tax ID. Tap a name to find it on the map.</p>
+<div class="tools"><input id="q" type="search" placeholder="Search name, tax ID or owner" aria-label="Search directory">
+<select id="sort" aria-label="Sort"><option value="name">Sort: name</option><option value="ac">Sort: largest first</option><option value="sm">Sort: smallest first</option></select>
+<span class="count" id="cnt"></span></div>
+<div class="scroll"><table class="dir"><thead><tr><th>Cemetery</th><th>Size</th><th class="num">Acres</th><th>Boundary</th><th>Tax ID</th><th>Map</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<section class="wrap sec">
+<h2>Downloads</h2>
+<p class="sub">The same cleaned data in standard formats. Each boundary is one closed outline per cemetery. Adjoining parcels are merged and duplicate vertices removed.</p>
+<div class="dl">
+<button data-f="dxf"><b>CAD drawing (.dxf)</b><span>State Plane feet. Layers: boundary, point, label, edge lengths.</span></button>
+<button data-f="kml"><b>Google Earth (.kml)</b><span>Dots and boundaries, foldered by size, over satellite.</span></button>
+<button data-f="geojson"><b>GIS (.geojson)</b><span>WGS84 points and boundaries with all attributes.</span></button>
+<button data-f="csv"><b>Spreadsheet (.csv)</b><span>One row per cemetery: size, acres, tax IDs, coordinates.</span></button>
+</div>
+</section>
+
+<footer class="wrap">
+<h2>Sources and caveats</h2>
+<ul>
+<li><b>Boundaries:</b> Lenawee County Equalization/GIS public tax-parcel layer, NAD83 Michigan State Plane South (EPSG:2253, international feet). Tax maps are for reference only, not a survey. Several parcels include non-burial land (church grounds, city property); see each cemetery's notes.</li>
+<li><b>Approximate outlines and points:</b> OpenStreetMap contributors and the USGS place-names file, used only where no county parcel exists. Point-only sites are usually family plots inside private parcels.</li>
+<li><b>Sizes:</b> acreage is computed from the merged boundary in State Plane feet. For cemeteries held as several parcels, all of them are combined.</li>
+<li><b>Not mapped:</b> lost sites with no known location, such as Adrian's first cemetery (Fee Park), Tecumseh's first burying ground (Elliott Park), Old Palmyra Village and the Hicksite Friends ground.</li>
+<li>Many family burial sites are on private property. Ask before visiting.</li>
+</ul>
+</footer>
+
+
+<div class="sheet" id="gsheet" hidden><form id="gform"><h3>Grave</h3>
+<label for="g_name">Name</label><input id="g_name" autocomplete="off">
+<div class="r2"><div><label for="g_born">Born</label><input id="g_born" autocomplete="off"></div><div><label for="g_died">Died</label><input id="g_died" autocomplete="off"></div></div>
+<div class="r3"><div><label for="g_section">Section</label><input id="g_section" autocomplete="off"></div><div><label for="g_row">Row</label><input id="g_row" autocomplete="off"></div><div><label for="g_lot">Lot</label><input id="g_lot" autocomplete="off"></div></div>
+<label for="g_cem">Cemetery</label><input id="g_cem" autocomplete="off">
+<label for="g_notes">Inscription / notes</label><textarea id="g_notes" rows="2"></textarea>
+<label for="g_photo">Photo</label><input id="g_photo" type="file" accept="image/*" capture="environment"><div id="g_thumb"></div>
+<div class="pos"><span id="g_pos"></span><button type="button" class="btn sm" id="g_gps">Use my GPS position</button></div>
+<div class="act"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="g_cancel">Cancel</button><button class="btn del" type="button" id="g_del">Delete</button></div>
+</form></div>
+<div class="sheet" id="psheet" hidden><h3>Plat maps</h3>
+<p class="sub" style="font-size:14px;margin:0 0 8px">Load a scan or photo of a cemetery plat (JPG or PNG). Drag the blue TL, TR and BL handles onto the matching corners or landmarks on the satellite view, use ✥ to move it, set the opacity, then lock it. Add graves on top with + Grave.</p>
+<label class="btn filebtn">Load plat image<input type="file" id="p_file" accept="image/*"></label>
+<ul id="plist"></ul>
+<div class="act"><button class="btn" type="button" id="p_close">Close</button></div></div>
+<div id="toast" hidden role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script><script src="sp.js"></script>
+<script>
+{
+const DATA=window.DATA;
+const C=DATA.ui;
+const ERA={xl:['15 acres or more','#0e4aa2'],lg:['5 to 15 acres','#e07a1f'],md:['1 to 5 acres','#ffc34d'],sm:['Under 1 acre','#ffe898'],pt:['No mapped boundary','#a4aab0']};
+const RAD={xl:10,lg:8,md:6.5,sm:5,pt:5};
+const BS={county:['County parcel','b-county'],osm:['Approximate','b-osm'],none:['Point only','b-none']};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gm=c=>`https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lon}`;
+const sat=c=>`https://www.google.com/maps/@?api=1&map_action=map&center=${c.lat},${c.lon}&zoom=18&basemap=satellite`;
+const on={xl:true,lg:true,md:true,sm:true,pt:true};
+
+const chips=document.getElementById('chips');
+chips.innerHTML=Object.entries(ERA).map(([k,[t,c]])=>`<button class="chip" aria-pressed="true" data-e="${k}" style="--c:${c}"><i></i>${t} <small>${C.filter(x=>x.era===k).length}</small></button>`).join('');
+
+const map=L.map('map',{zoomSnap:.5,maxZoom:22});
+const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const img=()=>L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'anonymous',maxZoom:22,maxNativeZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
+const ref=n=>L.tileLayer(esri+'Reference/'+n+'/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'anonymous',maxZoom:22,maxNativeZoom:19});
+const hyb=L.layerGroup([img(),ref('World_Transportation'),ref('World_Boundaries_and_Places')]).addTo(map);
+const str=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'anonymous',maxZoom:22,maxNativeZoom:19,attribution:'© OpenStreetMap contributors'});
+const bnds=L.latLngBounds(C.map(c=>[c.lat,c.lon]));
+map.fitBounds(bnds,{padding:[20,20]});
+
+const pop=c=>{const [t,col]=ERA[c.era];
+ const ptab=c.parcels.length?`<table>${c.parcels.map(p=>`<tr><td>${esc(p.tax)}</td><td>${esc(p.owner)}</td><td style="text-align:right">${esc(p.ac)} ac</td></tr>`).join('')}</table>`:'';
+ return `<div class="pop" style="--c:${col}"><h3>${esc(c.name)}</h3><span class="tag">${esc(t)}</span>
+ ${c.acres?`<p><b>${esc(c.acres)} acres</b> · perimeter ${esc(Math.round(c.perim).toLocaleString())} ft · ${esc(BS[c.bsrc][0].toLowerCase())} boundary</p>`:'<p>Location only; no mapped boundary.</p>'}
+ ${ptab}${c.flags?`<p class="src">${esc(c.flags)}</p>`:''}
+ <p class="links"><a href="#" data-save="${esc(c.name)}">Save for offline</a><a href="${sat(c)}" target="_blank" rel="noopener">Google satellite</a><a href="${gm(c)}" target="_blank" rel="noopener">Directions</a></p>
+</div>`};
+
+const bLayer=L.layerGroup(),dLayer=L.layerGroup();
+const items=[...C].sort((a,b)=>(b.acres||0)-(a.acres||0)).map(c=>{const col=ERA[c.era][1];let poly=null;
+ if(c.ll){poly=L.polygon(c.ll.map(r=>r.map(([x,y])=>[y,x])),c.bsrc==='county'?{color:'#ffd84d',weight:2.5,fillColor:'#ffd84d',fillOpacity:.08}:{color:'#ffffff',weight:2,dashArray:'6 5',fillOpacity:.05});poly.bindPopup(()=>pop(c),{maxWidth:320})}
+ if(c.inner&&poly){poly=L.featureGroup([poly,L.polygon(c.inner.map(([x,y])=>[y,x]),{color:'#ffffff',weight:1.5,dashArray:'5 5',opacity:.8,fill:false,interactive:false})])}
+ const dot=L.circleMarker([c.lat,c.lon],{radius:RAD[c.era],color:'#fff',weight:2,fillColor:col,fillOpacity:1});
+ dot.bindPopup(()=>pop(c),{maxWidth:320});
+ const lab=L.marker([c.lat,c.lon],{icon:L.divIcon({className:'cl',html:'<span>'+esc(c.name)+'</span>',iconSize:[0,0]}),keyboard:false});
+ lab.bindPopup(()=>pop(c),{maxWidth:320});
+ return {c,poly,dot,lab}});
+const lLayer=L.layerGroup();
+const sync=()=>{const near=map.getZoom()>=16;bLayer.clearLayers();dLayer.clearLayers();lLayer.clearLayers();items.forEach(({c,poly,dot,lab})=>{if(!on[c.era])return;if(poly)bLayer.addLayer(poly);if(!near)dLayer.addLayer(dot);lLayer.addLayer(lab)})};
+sync();bLayer.addTo(map);dLayer.addTo(map);lLayer.addTo(map);
+L.control.layers({'Satellite':hyb,'Street map':str},{'Boundaries':bLayer,'Cemetery dots':dLayer,'Names':lLayer},{position:'topright'}).addTo(map);
+L.control.scale({imperial:true,metric:false}).addTo(map);
+const zc=()=>{const el=document.getElementById('map'),z=map.getZoom();el.classList.toggle('z14',z>=14);el.classList.toggle('z16',z>=16);el.classList.toggle('z18',z>=18);sync()};map.on('zoomend',zc);zc();
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;on[b.dataset.e]=!on[b.dataset.e];b.setAttribute('aria-pressed',on[b.dataset.e]);sync()});
+
+const fly=n=>{const it=items.find(i=>i.c.name===n);if(!it)return;if(!on[it.c.era]){on[it.c.era]=true;chips.querySelector(`[data-e="${it.c.era}"]`).setAttribute('aria-pressed','true');sync()}
+ document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});
+ if(it.poly)map.flyToBounds(it.poly.getBounds(),{padding:[40,40],maxZoom:18,duration:.8});else map.flyTo([it.c.lat,it.c.lon],17,{duration:.8});
+ setTimeout(()=>(map.getZoom()>=16?it.lab:it.dot).openPopup(),950)};
+
+const fq=document.getElementById('fq'),fl=document.getElementById('fl');
+fq.addEventListener('input',()=>{const s=fq.value.trim().toLowerCase();if(!s){fl.hidden=true;return}
+ const m=C.filter(c=>c.name.toLowerCase().includes(s)).slice(0,8);fl.innerHTML=m.map(c=>`<li><button data-n="${esc(c.name)}">${esc(c.name)}</button></li>`).join('');fl.hidden=!m.length});
+fl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fl.hidden=true;fq.value='';fly(b.dataset.n)});
+L.DomEvent.disableClickPropagation(document.querySelector('.find'));
+
+const tb=document.getElementById('tb'),q=document.getElementById('q'),so=document.getElementById('sort'),cnt=document.getElementById('cnt');
+const draw=()=>{const s=q.value.trim().toLowerCase();
+ let L2=C.filter(c=>!s||[c.name,...c.parcels.map(p=>p.tax+' '+p.owner)].join(' ').toLowerCase().includes(s));
+ const k=so.value;L2=[...L2].sort(k==='ac'?(a,b)=>(b.acres??0)-(a.acres??0):k==='sm'?(a,b)=>(a.acres??1e9)-(b.acres??1e9):(a,b)=>a.name.localeCompare(b.name));
+ cnt.textContent=L2.length+' of '+C.length;
+ tb.innerHTML=L2.map(c=>`<tr style="--c:${ERA[c.era][1]}"><td class="n"><span class="dot"></span><button class="lk" data-n="${esc(c.name)}">${esc(c.name)}</button></td><td>${esc(ERA[c.era][0])}</td><td class="num">${c.acres??''}</td><td><span class="badge ${BS[c.bsrc][1]}">${BS[c.bsrc][0]}</span></td><td class="tax">${c.parcels.map(p=>esc(p.tax)).join('<br>')}</td><td><a href="${sat(c)}" target="_blank" rel="noopener">Satellite</a></td></tr>`).join('')};
+q.addEventListener('input',draw);so.addEventListener('change',draw);draw();
+tb.addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)fly(b.dataset.n)});
+
+
+// ---- CAD (.dxf) built in the browser from exact State Plane rings (window.SPR, same order as DATA.ui)
+const dxfBuild=()=>{const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','2','0','ENDSEC','0','SECTION','2','ENTITIES'];
+ const asc=s=>String(s).replace(/[^\x20-\x7E]/g,'');const f=v=>(+v).toFixed(3);
+ const poly=(ring,layer)=>{o.push('0','POLYLINE','8',layer,'66','1','70','1','10','0','20','0','30','0');ring.slice(0,-1).forEach(([x,y])=>o.push('0','VERTEX','8',layer,'10',f(x),'20',f(y),'30','0'));o.push('0','SEQEND','8',layer)};
+ const text=(x,y,h,s,layer,rot,va)=>o.push('0','TEXT','8',layer,'10',f(x),'20',f(y),'30','0','40',h,'1',asc(s),'50',(rot||0).toFixed(2),'72','1','73',va,'11',f(x),'21',f(y),'31','0');
+ C.forEach((c,i)=>{const s=window.SPR[i];if(!s)return;
+  (s.sp||[]).forEach(ring=>{poly(ring,'CEMETERY_BOUNDARY');if(c.bsrc!=='county')return;
+   for(let k=0;k<ring.length-1;k++){const [x1,y1]=ring[k],[x2,y2]=ring[k+1],Lg=Math.hypot(x2-x1,y2-y1);if(Lg<15)continue;let a=Math.atan2(y2-y1,x2-x1)*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;text((x1+x2)/2,(y1+y2)/2,6,Lg.toFixed(1)+"'",'EDGE_LENGTH',a,'1')}});
+  if(s.inner)poly(s.inner,'BURIAL_AREA_APPROX');
+  o.push('0','POINT','8','CEMETERY_POINT','10',f(s.sx),'20',f(s.sy),'30','0','0','CIRCLE','8','CEMETERY_POINT','10',f(s.sx),'20',f(s.sy),'30','0','40','6');
+  text(s.sx,s.sy+12,12,c.name,'LABEL',0,'1');
+  const sub=(c.parcels.map(p=>p.tax).join(', ')||(c.bsrc==='osm'?'approx. boundary':'location only'))+(c.acres?'  '+c.acres+' ac':'');text(s.sx,s.sy-10,7,sub,'LABEL',0,'3')});
+ o.push('0','ENDSEC','0','EOF');return o.join('\r\n')};
+
+const EXP={csv:['Lenawee County Cemeteries.csv','text/csv'],geojson:['Lenawee County Cemeteries.geojson','application/geo+json'],kml:['Lenawee County Cemeteries.kml','application/vnd.google-earth.kml+xml']};
+document.querySelector('.dl').addEventListener('click',async e=>{const b=e.target.closest('button[data-f]');if(!b)return;const f=b.dataset.f;
+ const save=(name,body,mime)=>{const url=URL.createObjectURL(new Blob([body],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+ if(f==='dxf'){save('Lenawee County Cemeteries.dxf',dxfBuild(),'application/dxf');return}
+ try{const r=await fetch('exports/'+encodeURIComponent(EXP[f][0]));if(!r.ok)throw 0;save(EXP[f][0],await r.text(),EXP[f][1])}catch{alert('That download needs the map to be opened from its web link.')}});
+
+// ================= FIELD TOOLS =================
+const SP=(()=>{const a=6378137,f=1/298.257222101,e=Math.sqrt(2*f-f*f),R=Math.PI/180;
+ const m=p=>Math.cos(p)/Math.sqrt(1-e*e*Math.sin(p)**2),t=p=>Math.tan(Math.PI/4-p/2)/Math.pow((1-e*Math.sin(p))/(1+e*Math.sin(p)),e/2);
+ const p1=43.6666666666667*R,p2=42.1*R,p0=41.5*R,l0=-84.3666666666667*R,x0=3999999.999984;
+ const n=(Math.log(m(p1))-Math.log(m(p2)))/(Math.log(t(p1))-Math.log(t(p2))),F=m(p1)/(n*Math.pow(t(p1),n)),r0=a*F*Math.pow(t(p0),n);
+ return (lat,lon)=>{const r=a*F*Math.pow(t(lat*R),n),th=n*(lon*R-l0);return [(x0+r*Math.sin(th))/0.3048,(r0-r*Math.cos(th))/0.3048]}})();
+const inPoly=(lat,lon,ring)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)c=!c}return c};
+const cemAt=(lat,lon)=>{const hit=C.find(c=>c.ll&&c.ll.some(r=>inPoly(lat,lon,r)));if(hit)return hit.name;
+ let best=null,bd=1e9;C.forEach(c=>{const d=(c.lat-lat)**2+((c.lon-lon)*.75)**2;if(d<bd){bd=d;best=c}});return Math.sqrt(bd)*111000<150?best.name:''};
+const $=id=>document.getElementById(id);
+const toast=(msg)=>{const el=$('toast');el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200)};
+const dl=(name,text,mime)=>{const url=URL.createObjectURL(text instanceof Blob?text:new Blob([text],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+// ---- storage (IndexedDB, with in-memory fallback)
+const DB=(()=>{let p,mem={graves:new Map(),plats:new Map()},ok=true;
+ const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('lenawee-cemeteries',1);r.onupgradeneeded=()=>{r.result.createObjectStore('graves',{keyPath:'id'});r.result.createObjectStore('plats',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ const tx=(s,mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction(s,mode);const q=fn(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+ const guard=(s,f,memf)=>f().catch(()=>{if(ok){ok=false;toast('This browser is not saving data; use Backup before closing.')}return memf()});
+ return {all:s=>guard(s,()=>tx(s,'readonly',st=>st.getAll()),()=>[...mem[s].values()]),
+  put:(s,v)=>guard(s,()=>tx(s,'readwrite',st=>st.put(v)),()=>mem[s].set(v.id,v)),
+  del:(s,k)=>guard(s,()=>tx(s,'readwrite',st=>st.delete(k)),()=>mem[s].delete(k))}})();
+
+// ---- toolbar
+const Tools=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUtil.create('div','tools-bar');
+ d.innerHTML='<button id="tLoc" title="Show my location">◎ Locate</button><button id="tAdd" title="Tap the map to add a grave">+ Grave</button><button id="tPlat" title="Overlay a scanned plat map">Plat map</button><button id="tOff" title="Save the imagery on screen for offline use">⤓ Save area</button>';
+ L.DomEvent.disableClickPropagation(d);return d}});
+map.addControl(new Tools());
+
+// ---- 1. locate
+let watch=null,meMk=null,meAcc=null,lastFix=null,follow=false;
+$('tLoc').addEventListener('click',()=>{
+ if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;meMk&&map.removeLayer(meMk);meAcc&&map.removeLayer(meAcc);meMk=meAcc=null;$('tLoc').classList.remove('on');return}
+ if(!navigator.geolocation){toast('Location is not available in this browser.');return}
+ $('tLoc').classList.add('on');follow=true;toast('Finding your location…');
+ watch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];lastFix={c:p.coords,t:Date.now()};
+  if(!meMk){meAcc=L.circle(ll,{radius:p.coords.accuracy,color:'#4ea1ff',weight:1,fillOpacity:.12,interactive:false}).addTo(map);meMk=L.circleMarker(ll,{radius:7,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindTooltip('You')}
+  else{meMk.setLatLng(ll);meAcc.setLatLng(ll).setRadius(p.coords.accuracy)}
+  if(follow){map.setView(ll,Math.max(map.getZoom(),17));follow=false;const c=cemAt(ll[0],ll[1]);toast(c?'You are at '+c:'Location found (±'+Math.round(p.coords.accuracy*3.281)+' ft)')}},
+  e=>{toast(e.code===1?'Location permission was denied.':'Could not get your location.');$('tLoc').classList.remove('on');navigator.geolocation.clearWatch(watch);watch=null},
+  {enableHighAccuracy:true,maximumAge:2000,timeout:20000})});
+
+// ---- 2. graves
+let graves=[],adding=false;
+const gLayer=L.layerGroup().addTo(map);
+const gIcon=g=>L.divIcon({className:'gv',html:'<i></i><span>'+esc(g.name||'Unnamed')+'</span>',iconSize:[0,0]});
+const gLabel=g=>[g.section&&'Sec '+g.section,g.row&&'Row '+g.row,g.lot&&'Lot '+g.lot].filter(Boolean).join(' · ');
+const gPop=g=>`<div class="pop"><h3>${esc(g.name||'Unnamed grave')}</h3>${g.born||g.died?`<p>${esc(g.born||'?')} – ${esc(g.died||'?')}</p>`:''}${gLabel(g)?`<p>${esc(gLabel(g))}</p>`:''}<p class="src">${esc(g.cem||'Outside mapped cemeteries')}<br>E ${g.x.toFixed(2)} ft · N ${g.y.toFixed(2)} ft${g.acc?' · GPS ±'+Math.round(g.acc)+' ft':''}</p>${g.notes?`<p>${esc(g.notes)}</p>`:''}${g.photo?`<img src="${g.photo}" alt="" style="width:100%;border-radius:6px;margin-top:4px">`:''}<p class="links"><a href="#" data-edit="${g.id}">Edit</a></p></div>`;
+const drawGraves=()=>{gLayer.clearLayers();graves.forEach(g=>{const mk=L.marker([g.lat,g.lon],{icon:gIcon(g),draggable:true,keyboard:false});
+  mk.on('dragend',()=>{const p=mk.getLatLng();setPos(g,p.lat,p.lng,null);g.cem=cemAt(g.lat,g.lon);DB.put('graves',g);renderGraves();toast('Grave moved')});
+  mk.bindPopup(()=>gPop(g),{maxWidth:280});gLayer.addLayer(mk)});renderGraves()};
+const setPos=(g,lat,lon,acc)=>{g.lat=lat;g.lon=lon;[g.x,g.y]=SP(lat,lon);g.acc=acc};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-edit]');if(!a)return;e.preventDefault();const g=graves.find(x=>x.id===a.dataset.edit);if(g){map.closePopup();openForm(g)}});
+$('tAdd').addEventListener('click',()=>{adding=!adding;$('tAdd').classList.toggle('on',adding);document.getElementById('map').classList.toggle('adding',adding);toast(adding?'Tap the map where the grave is. Tap + Grave again to stop.':'Stopped adding graves')});
+map.on('click',e=>{if(!adding)return;const g={id:uid(),recorded:today()};setPos(g,e.latlng.lat,e.latlng.lng,null);g.cem=cemAt(g.lat,g.lon);openForm(g,true)});
+
+let editing=null,isNew=false,pendingPhoto;
+const F=['name','born','died','section','row','lot','notes'];
+const openForm=(g,neu)=>{editing=g;isNew=!!neu;pendingPhoto=undefined;
+ F.forEach(k=>$('g_'+k).value=g[k]||'');$('g_cem').value=g.cem||'';$('g_photo').value='';
+ $('g_pos').textContent=`E ${g.x.toFixed(2)} ft · N ${g.y.toFixed(2)} ft`+(g.acc?` · GPS ±${Math.round(g.acc)} ft`:' · placed on map');
+ $('g_thumb').innerHTML=g.photo?`<img src="${g.photo}" alt="">`:'';$('g_del').hidden=!!neu;$('gsheet').hidden=false;$('g_name').focus()};
+const closeForm=()=>{$('gsheet').hidden=true;editing=null};
+$('g_cancel').addEventListener('click',closeForm);
+const applyFix=co=>{setPos(editing,co.latitude,co.longitude,co.accuracy*3.28084);editing.cem=cemAt(editing.lat,editing.lon)||editing.cem;$('g_cem').value=editing.cem||'';
+ $('g_pos').textContent=`E ${editing.x.toFixed(2)} ft · N ${editing.y.toFixed(2)} ft · GPS ±${Math.round(editing.acc)} ft`;toast('Position set from GPS (±'+Math.round(editing.acc)+' ft)')};
+$('g_gps').addEventListener('click',()=>{if(!editing)return;if(lastFix&&Date.now()-lastFix.t<10000){applyFix(lastFix.c);return}
+ if(!navigator.geolocation){toast('Location is not available.');return}toast('Getting GPS fix…');
+ navigator.geolocation.getCurrentPosition(p=>{lastFix={c:p.coords,t:Date.now()};applyFix(p.coords)},()=>toast('Could not get a GPS fix. Turn on Locate and try again.'),{enableHighAccuracy:true,timeout:15000,maximumAge:5000})});
+const shrink=(file,max)=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(img.src);res({src:cv.toDataURL('image/jpeg',.8),w:cv.width,h:cv.height})};img.onerror=rej;img.src=URL.createObjectURL(file)});
+$('g_photo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{pendingPhoto=(await shrink(f,1200)).src;$('g_thumb').innerHTML=`<img src="${pendingPhoto}" alt="">`}catch{toast('Could not read that photo.')}});
+$('gform').addEventListener('submit',async e=>{e.preventDefault();const g=editing;F.forEach(k=>g[k]=$('g_'+k).value.trim());g.cem=$('g_cem').value.trim();if(pendingPhoto!==undefined)g.photo=pendingPhoto;
+ await DB.put('graves',g);if(isNew)graves.push(g);closeForm();drawGraves();toast('Grave saved')});
+$('g_del').addEventListener('click',async()=>{if(!editing)return;const g=editing;if($('g_del').dataset.armed!=='1'){$('g_del').dataset.armed='1';$('g_del').textContent='Tap again to delete';setTimeout(()=>{$('g_del').dataset.armed='';$('g_del').textContent='Delete'},3000);return}
+ await DB.del('graves',g.id);graves=graves.filter(x=>x.id!==g.id);$('g_del').dataset.armed='';$('g_del').textContent='Delete';closeForm();drawGraves();toast('Grave deleted')});
+
+const gq=$('gq');
+const renderGraves=()=>{const s=gq.value.trim().toLowerCase();const L2=graves.filter(g=>!s||[g.name,g.cem,g.section,g.row,g.lot,g.notes].join(' ').toLowerCase().includes(s)).sort((a,b)=>(a.cem||'').localeCompare(b.cem||'')||(a.section||'').localeCompare(b.section||'',undefined,{numeric:true})||(a.row||'').localeCompare(b.row||'',undefined,{numeric:true})||(a.lot||'').localeCompare(b.lot||'',undefined,{numeric:true}));
+ $('gcnt').textContent=graves.length?`${L2.length} of ${graves.length} recorded`:'';
+ $('gtb').innerHTML=L2.length?L2.map(g=>`<tr><td class="n"><button class="lk" data-g="${g.id}">${esc(g.name||'Unnamed')}</button></td><td>${esc([g.born,g.died].filter(Boolean).join(' – '))}</td><td>${esc(g.cem)}</td><td>${esc(gLabel(g))}</td><td class="num tax">${g.x.toFixed(2)}<br>${g.y.toFixed(2)}</td><td>${g.photo?`<img class="th" src="${g.photo}" alt="">`:''}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">No graves recorded yet. Tap <b>+ Grave</b> on the map, then tap where a grave is.</td></tr>`};
+gq.addEventListener('input',renderGraves);
+$('gtb').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=graves.find(x=>x.id===b.dataset.g);document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});map.flyTo([g.lat,g.lon],20,{duration:.8})});
+
+const gCols=['id','cem','name','born','died','section','row','lot','notes','lat','lon','x','y','acc','recorded'];
+const csvq=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const exp={
+ csv:()=>dl('Lenawee Grave Records.csv',['ID,Cemetery,Name,Born,Died,Section,Row,Lot,Notes,Latitude,Longitude,Easting (ft),Northing (ft),GPS accuracy (ft),Recorded'].concat(graves.map(g=>gCols.map(k=>csvq(k==='x'||k==='y'?(g[k]??0).toFixed(3):k==='lat'||k==='lon'?(g[k]??0).toFixed(7):k==='acc'&&g.acc?Math.round(g.acc):g[k])).join(','))).join('\n'),'text/csv'),
+ geojson:()=>dl('Lenawee Grave Records.geojson',JSON.stringify({type:'FeatureCollection',features:graves.map(g=>({type:'Feature',geometry:{type:'Point',coordinates:[g.lon,g.lat]},properties:Object.fromEntries(gCols.filter(k=>!['lat','lon'].includes(k)).map(k=>[k,g[k]??null]))}))}),'application/geo+json'),
+ dxf:()=>{const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','2','0','ENDSEC','0','SECTION','2','ENTITIES'];
+  graves.forEach(g=>{const lab=((g.name||'Unnamed')+(gLabel(g)?' ('+gLabel(g)+')':'')).replace(/ · /g,', ').replace(/[^\x20-\x7E]/g,'');o.push('0','POINT','8','GRAVE','10',g.x.toFixed(3),'20',g.y.toFixed(3),'30','0','0','CIRCLE','8','GRAVE','10',g.x.toFixed(3),'20',g.y.toFixed(3),'30','0','40','1.0','0','TEXT','8','GRAVE_LABEL','10',(g.x+1.5).toFixed(3),'20',(g.y-0.4).toFixed(3),'30','0','40','0.8','1',lab.replace(/[\r\n]/g,' '))});
+  o.push('0','ENDSEC','0','EOF');dl('Lenawee Grave Records.dxf',o.join('\r\n'),'application/dxf')},
+ backup:async()=>{const plats=await DB.all('plats');dl('Lenawee Cemeteries Field Backup.json',JSON.stringify({v:1,saved:new Date().toISOString(),graves,plats}),'application/json')}};
+document.querySelector('.gexp').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;if(!graves.length&&b.dataset.x!=='backup'){toast('No graves recorded yet.');return}exp[b.dataset.x]()});
+$('grestore').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());let n=0,p=0;
+ for(const g of d.graves||[]){if(typeof g.lat!=='number'||typeof g.lon!=='number')continue;setPos(g,g.lat,g.lon,g.acc);await DB.put('graves',g);n++}
+ for(const pl of d.plats||[]){if(!pl.src||!pl.c)continue;await DB.put('plats',pl);p++}
+ graves=await DB.all('graves');drawGraves();await loadPlats();toast(`Restored ${n} graves and ${p} plat maps`)}catch{toast('That file is not a valid backup.')}e.target.value=''});
+
+// ---- 3. plat overlays
+map.createPane('plat');map.getPane('plat').style.zIndex=350;
+const PlatLayer=L.Layer.extend({initialize(pl){this.pl=pl},onAdd(m){this._img=L.DomUtil.create('img','plat-img',m.getPane('plat'));this._img.src=this.pl.src;this._img.alt='';this._upd();m.on('zoomend viewreset move',this._upd,this);m.on('zoomstart',this._hide,this)},
+ onRemove(m){L.DomUtil.remove(this._img);m.off('zoomend viewreset move',this._upd,this);m.off('zoomstart',this._hide,this)},
+ _hide(){this._img.style.visibility='hidden'},
+ _upd(){const pl=this.pl,i=this._img;if(!i)return;const [a,b,c]=pl.c.map(ll=>this._map.latLngToLayerPoint(ll));
+  i.style.width=pl.w+'px';i.style.height=pl.h+'px';i.style.opacity=pl.op;i.style.visibility='visible';
+  i.style.transform=`matrix(${(b.x-a.x)/pl.w},${(b.y-a.y)/pl.w},${(c.x-a.x)/pl.h},${(c.y-a.y)/pl.h},${a.x},${a.y})`}});
+let plats=[];const platObjs=new Map();
+const handleIcon=(cls,t)=>L.divIcon({className:'ph '+cls,html:t,iconSize:[26,26],iconAnchor:[13,13]});
+const fourth=pl=>{const [a,b,c]=pl.c;return [b[0]+c[0]-a[0],b[1]+c[1]-a[1]]};
+const center=pl=>{const [a,b,c]=pl.c;return [(b[0]+c[0])/2,(b[1]+c[1])/2]};
+const drawPlat=pl=>{const old=platObjs.get(pl.id);if(old){map.removeLayer(old.layer);old.handles.forEach(h=>map.removeLayer(h));old.frame&&map.removeLayer(old.frame)}
+ if(!pl.visible){platObjs.delete(pl.id);return}
+ const layer=new PlatLayer(pl).addTo(map),o={layer,handles:[],frame:null};platObjs.set(pl.id,o);
+ if(!pl.locked){const frame=L.polygon([pl.c[0],pl.c[1],fourth(pl),pl.c[2]],{color:'#4ea1ff',weight:1.5,dashArray:'4 4',fill:false,interactive:false}).addTo(map);o.frame=frame;
+  const sync=()=>{layer._upd();frame.setLatLngs([pl.c[0],pl.c[1],fourth(pl),pl.c[2]]);mv.setLatLng(center(pl))};
+  ['TL','TR','BL'].forEach((lab,k)=>{const h=L.marker(pl.c[k],{icon:handleIcon('pc',lab),draggable:true,zIndexOffset:1000}).addTo(map);
+   h.on('drag',()=>{const p=h.getLatLng();pl.c[k]=[p.lat,p.lng];sync()});h.on('dragend',()=>DB.put('plats',pl));o.handles.push(h)});
+  const mv=L.marker(center(pl),{icon:handleIcon('pm','✥'),draggable:true,zIndexOffset:1001}).addTo(map);let start;
+  mv.on('dragstart',()=>{start={c:pl.c.map(x=>[...x]),m:center(pl)}});
+  mv.on('drag',()=>{const p=mv.getLatLng(),dy=p.lat-start.m[0],dx=p.lng-start.m[1];pl.c=start.c.map(([y,x])=>[y+dy,x+dx]);layer._upd();frame.setLatLngs([pl.c[0],pl.c[1],fourth(pl),pl.c[2]]);o.handles.forEach((h,k)=>h.setLatLng(pl.c[k]))});
+  mv.on('dragend',()=>DB.put('plats',pl));o.handles.push(mv)}};
+const renderPlats=()=>{$('plist').innerHTML=plats.length?plats.map(pl=>`<li data-p="${pl.id}"><div class="pt"><b>${esc(pl.name)}</b><small>${esc(pl.cem||'')}</small></div>
+ <label class="op">Opacity <input type="range" min="0.1" max="1" step="0.05" value="${pl.op}" data-a="op"></label>
+ <div class="pb"><button data-a="vis">${pl.visible?'Hide':'Show'}</button><button data-a="lock">${pl.locked?'Unlock to adjust':'Lock in place'}</button><button data-a="go">Zoom to</button><button data-a="del">Remove</button></div></li>`).join(''):'<li class="empty">No plat maps yet.</li>'};
+const loadPlats=async()=>{plats=await DB.all('plats');platObjs.forEach((o,id)=>{map.removeLayer(o.layer);o.handles.forEach(h=>map.removeLayer(h));o.frame&&map.removeLayer(o.frame)});platObjs.clear();plats.forEach(drawPlat);renderPlats()};
+$('tPlat').addEventListener('click',()=>{$('psheet').hidden=!$('psheet').hidden});
+$('p_close').addEventListener('click',()=>$('psheet').hidden=true);
+$('p_file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast('Use a JPG or PNG scan. For a PDF, save the page as an image first.');return}
+ try{const im=await shrink(f,4000);const b=map.getBounds(),cy=(b.getNorth()+b.getSouth())/2,cx=(b.getEast()+b.getWest())/2;
+  const spanX=(b.getEast()-b.getWest())*.6,spanY=spanX*.75*im.h/im.w;   // .75 ≈ cos(lat) so the scan keeps its shape
+  const pl={id:uid(),name:f.name.replace(/\.[^.]+$/,''),cem:cemAt(cy,cx),src:im.src,w:im.w,h:im.h,op:.6,locked:false,visible:true,
+   c:[[cy+spanY/2,cx-spanX/2],[cy+spanY/2,cx+spanX/2],[cy-spanY/2,cx-spanX/2]]};
+  await DB.put('plats',pl);plats.push(pl);drawPlat(pl);renderPlats();toast('Drag the corner handles (TL, TR, BL) onto matching points, then lock it.')}catch{toast('Could not read that image.')}e.target.value=''});
+$('plist').addEventListener('input',e=>{if(e.target.dataset.a!=='op')return;const pl=plats.find(p=>p.id===e.target.closest('[data-p]').dataset.p);pl.op=+e.target.value;const o=platObjs.get(pl.id);o&&o.layer._upd()});
+$('plist').addEventListener('change',e=>{if(e.target.dataset.a!=='op')return;const pl=plats.find(p=>p.id===e.target.closest('[data-p]').dataset.p);DB.put('plats',pl)});
+$('plist').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const pl=plats.find(p=>p.id===b.closest('[data-p]').dataset.p);const a=b.dataset.a;
+ if(a==='vis')pl.visible=!pl.visible;if(a==='lock')pl.locked=!pl.locked;
+ if(a==='go'){map.fitBounds(L.latLngBounds([pl.c[0],pl.c[1],pl.c[2],fourth(pl)]),{padding:[30,30]});return}
+ if(a==='del'){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.armed='';b.textContent='Remove'},3000);return}
+  await DB.del('plats',pl.id);plats=plats.filter(p=>p!==pl);pl.visible=false;drawPlat(pl);renderPlats();return}
+ await DB.put('plats',pl);drawPlat(pl);renderPlats()});
+
+DB.all('graves').then(g=>{graves=g;drawGraves()});loadPlats();
+
+map.on('popupopen',()=>{if(adding)map.closePopup()});
+
+// ================= OFFLINE =================
+const canSW='serviceWorker' in navigator&&location.protocol.startsWith('http');
+if(canSW)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const T_URLS=[esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',esri+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',esri+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'];
+const tileXY=(lat,lon,z)=>{const n=2**z,x=Math.floor((lon+180)/360*n),r=lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);return [x,y]};
+const tileList=(b,z0,z1)=>{const out=[];for(let z=z0;z<=z1;z++){const [x0,y0]=tileXY(b.getNorth(),b.getWest(),z),[x1,y1]=tileXY(b.getSouth(),b.getEast(),z);
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)T_URLS.forEach(u=>out.push(u.replace('{z}',z).replace('{x}',x).replace('{y}',y)))}return out};
+let saving=false;
+const saveArea=async(bounds,label)=>{
+ if(!canSW){toast('Offline saving works when the map is opened from its web link (for example Netlify), not from a downloaded file.');return}
+ if(saving){toast('Already saving an area…');return}
+ const urls=tileList(bounds.pad(.15),14,19);if(urls.length>6000){toast('That area is too large to save. Zoom in closer.');return}
+ saving=true;let done=0,fail=0;const N=urls.length;toast(`Saving ${label} for offline… 0%`);
+ const q=[...urls];const worker=async()=>{while(q.length){const u=q.shift();try{const r=await fetch(u,{mode:'cors'});if(!r.ok)fail++}catch{fail++}done++;if(done%20===0)toast(`Saving ${label} for offline… ${Math.round(done/N*100)}%`)}};
+ await Promise.all(Array.from({length:6},worker));saving=false;
+ toast(fail>N*.2?`Saved ${label} with ${fail} missing pieces; try again with better signal.`:`${label} is saved for offline use.`);
+ const s=JSON.parse(localStorage.getItem('offlineSaved')||'[]');if(!s.includes(label)){s.push(label);try{localStorage.setItem('offlineSaved',JSON.stringify(s))}catch{}}};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-save]');if(!a)return;e.preventDefault();const it=items.find(i=>i.c.name===a.dataset.save);if(!it)return;
+ const b=it.poly?it.poly.getBounds():L.latLng(it.c.lat,it.c.lon).toBounds(250);saveArea(b,it.c.name)});
+$('tOff').addEventListener('click',()=>{if(map.getZoom()<14){toast('Zoom in to the area you want to save first.');return}saveArea(map.getBounds(),'This map area')});
+const netBadge=()=>{$('net').hidden=navigator.onLine};addEventListener('online',netBadge);addEventListener('offline',netBadge);netBadge();
+
+}
+</script>
+</body>
+</html>
